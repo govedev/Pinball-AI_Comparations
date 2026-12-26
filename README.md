@@ -1,4 +1,4 @@
-# Añañin
+# Test de mondelos fronteras
 
 Máquina de pinball jugable en un pueblo alpino nevado de noche. Cada versión es un único archivo HTML con CSS y JS incluidos, sin librerías ni recursos externos.
 
