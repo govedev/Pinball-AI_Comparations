@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+  <title>Alpine Pinball</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      touch-action: none;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #0b1536;
+      color: #f3fbff;
+      font:
+        600 16px "Segoe UI",
+        Arial,
+        sans-serif;
+    }
+    canvas,
+    main,
+    aside,
+    nav,
+    #brand,
+    #overlay,
+    #touch {
+      position: absolute;
+    }
+    canvas {
+      pointer-events: none;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    main {
+      filter: drop-shadow(0 14px 18px #02061caf);
+    }
+    #brand {
+      overflow: visible;
+    }
+    aside,
+    nav,
+    #overlay {
+      background: linear-gradient(125deg, #101f46f5, #0b1636ea);
+      border: 1px solid #99d8ff64;
+      box-shadow:
+        inset 0 1px #d5faff21,
+        0 8px 26px #030e2966;
+      border-radius: 1.15em;
+      padding: 1.4em;
+    }
+    h2,
+    label {
+      font-size: 0.77em;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin: 0;
+      color: #b5dbff;
+      font-weight: 750;
+    }
+    #score {
+      font:
+        bold 2.55em/1.35 Consolas,
+        monospace;
+      text-shadow: 0 0 0.35em #47eaff99;
+      letter-spacing: 0.02em;
+      color: white;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45em;
+    }
+    #best {
+      font:
+        bold 1.15em Consolas,
+        monospace;
+      letter-spacing: 0.05em;
+    }
+    .gold {
+      color: #ffda87;
+    }
+    svg {
+      width: 1.25em;
+      height: 1.25em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    hr {
+      border: none;
+      height: 1px;
+      background: #a2d9ff38;
+      margin: 1.15em 0;
+    }
+    #balls {
+      display: flex;
+      gap: 0.5em;
+    }
+    i {
+      width: 1.17em;
+      height: 1.17em;
+      display: block;
+      border-radius: 100%;
+      background: radial-gradient(
+        circle at 34% 24%,
+        white 9%,
+        #b1e6ff 20%,
+        #7294c5 40%,
+        #20345e 61%,
+        #9dcfea 82%
+      );
+      box-shadow:
+        0 2px 4px #010619,
+        inset 0 0 2px white;
+    }
+    i.off {
+      opacity: 0.23;
+    }
+    nav .row {
+      margin-top: 1em;
+      font-size: 0.94em;
+    }
+    kbd,
+    button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      background: linear-gradient(#283f67, #172948);
+      border: 1px solid #a1c6f080;
+      box-shadow: 0 2px #060e28;
+      min-width: 2.22em;
+      height: 2.1em;
+      border-radius: 0.52em;
+      font:
+        bold 0.88em "Segoe UI",
+        Arial;
+      padding: 0 0.55em;
+    }
+    kbd svg {
+      width: 1.35em;
+    }
+    button {
+      cursor: pointer;
+      font-size: inherit;
+    }
+    button:hover,
+    kbd.on,
+    button:active {
+      background: #285884;
+      border-color: #96edff;
+    }
+    #tools {
+      position: absolute;
+      display: flex;
+      right: 2em;
+      top: 1.65em;
+      gap: 0.68em;
+    }
+    #tools button {
+      background: #0d1d40d9;
+      border-radius: 100%;
+      width: 2.7em;
+      height: 2.7em;
+    }
+    #tools button:hover {
+      background: #244a76;
+    }
+    #sound.mute .waves,
+    #sound:not(.mute) .cross,
+    #pause.play .bars,
+    #pause:not(.play) .triangle {
+      display: none;
+    }
+    output {
+      color: #87f3ff;
+      background: #49d9ff19;
+      padding: 0.2em 0.52em;
+      border-radius: 0.45em;
+      font:
+        bold 1em Consolas,
+        monospace;
+    }
+    input {
+      display: block;
+      width: 100%;
+      height: 1.6em;
+      font-size: inherit;
+      appearance: none;
+      background: transparent;
+      margin: 0.65em 0 0.1em;
+      cursor: pointer;
+    }
+    input::-webkit-slider-runnable-track {
+      height: 0.34em;
+      border-radius: 0.3em;
+      background: linear-gradient(90deg, #61edff var(--p), #425074 var(--p));
+    }
+    input::-webkit-slider-thumb {
+      appearance: none;
+      width: 1em;
+      height: 1em;
+      margin-top: -0.33em;
+      background: #eeffff;
+      border: 2px solid #6df6ff;
+      border-radius: 50%;
+      box-shadow: 0 0 0.75em #53dfff;
+    }
+    input::-moz-range-track {
+      height: 0.34em;
+      background: #425074;
+    }
+    input::-moz-range-progress {
+      height: 0.34em;
+      background: #61edff;
+    }
+    nav .ticks {
+      margin: 0;
+      font:
+        600 0.77em "Segoe UI",
+        Arial;
+      color: #b4c5e1;
+    }
+    #overlay {
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 75%;
+      text-align: center;
+      z-index: 3;
+    }
+    #overlay strong {
+      display: block;
+      font-size: 1.8em;
+      margin-bottom: 0.6em;
+    }
+    #overlay button {
+      padding: 0 1.3em;
+      background: #93f5ff;
+      color: #092144;
+    }
+    #touch {
+      inset: 0;
+      display: flex;
+    }
+    #touch button {
+      flex: 1;
+      background: none;
+      border: none;
+      box-shadow: none;
+    }
+    #touch button:last-child {
+      flex: 0.24;
+    }
+    #small {
+      display: none;
+    }
+    .compact #brand,
+    .compact nav h2,
+    .compact nav hr,
+    .compact nav .keys,
+    .compact aside h2,
+    .compact aside hr,
+    .compact .gold span,
+    .compact #tools #reset {
+      display: none;
+    }
+    .compact #tools {
+      top: 9px;
+      right: 9px;
+      font-size: 13px;
+    }
+    .compact aside,
+    .compact nav {
+      display: flex;
+      padding: 0;
+      background: none;
+      border: none;
+      box-shadow: none;
+      align-items: center;
+      gap: 12px;
+    }
+    .compact aside {
+      left: 12px !important;
+      top: 14px !important;
+      font-size: 12px !important;
+      width: auto !important;
+    }
+    .compact #score {
+      font-size: 1.6em;
+    }
+    .compact nav {
+      bottom: 8px;
+      top: auto !important;
+      left: 4% !important;
+      width: 92% !important;
+      font-size: 13px !important;
+    }
+    .compact nav .row {
+      margin: 0;
+    }
+    .compact nav .ticks {
+      display: none;
+    }
+    .compact input {
+      margin: 0;
+      flex: 1;
+      min-width: 40px;
+    }
+    .compact nav {
+      background: #081735e6;
+      border-radius: 12px;
+      padding: 7px 10px;
+    }
+    .compact nav label {
+      font-size: 0.7em;
+      margin-right: 2px;
+    }
+    .compact #tools {
+      gap: 5px;
+    }
+    .compact #tools button {
+      width: 2.5em;
+      height: 2.5em;
+    }
+    .compact #small {
+      display: flex;
+    }
+    @media (max-width: 370px) {
+      .compact aside .gold {
+        display: none;
+      }
+    }
+  </style>
+  <canvas id="scene"></canvas
+  ><canvas id="outside"></canvas>
+  <main>
+    <canvas id="board"></canvas><canvas id="action"></canvas>
+    <div id="touch">
+      <button aria-label="Paleta izquierda"></button><button aria-label="Paleta derecha"></button
+      ><button aria-label="Lanzar bola"></button>
+    </div>
+    <div id="overlay" hidden><strong></strong><button></button></div>
+  </main>
+  <svg id="brand" viewBox="0 0 340 226" aria-label="Alpine Pinball">
+    <defs>
+      <linearGradient id="ice" x2="0" y2="1">
+        <stop stop-color="white" />
+        <stop offset=".58" stop-color="#f6fdff" />
+        <stop offset="1" stop-color="#95deff" />
+      </linearGradient>
+      <linearGradient id="sun" x2="0" y2="1">
+        <stop stop-color="#fff5aa" />
+        <stop offset="1" stop-color="#ffa339" />
+      </linearGradient>
+      <path
+        id="letters"
+        fill-rule="evenodd"
+        d="M5 130L27 60H60L68 130H44L44 117H32L29 130ZM36 101H44L43 76ZM73 60H96V110H116V130H73ZM121 60H155Q179 60 179 85Q179 110 154 110H144V130H121ZM144 77V94H149Q157 94 157 85Q157 77 149 77ZM185 60H208V130H185ZM215 60H238L254 94V60H275V130H252L236 97V130H215ZM282 60H331V78H305V86H328V102H305V112H332V130H282Z"
+      />
+      <path
+        id="script"
+        d="M47 164C37 138 110 128 111 148C112 160 93 170 73 168M80 146L57 194
+M114 159L101 182Q97 194 117 179L132 160L118 186C126 178 140 156 147 161C153 166 128 195 151 182
+M154 182Q170 139 185 137C199 136 174 158 163 166C194 142 184 184 161 185Q154 185 154 182
+M217 164C206 146 179 185 191 185Q202 186 219 160L207 181Q205 192 226 175
+M226 175C238 167 263 137 251 137C242 137 215 186 230 185Q237 186 251 171
+M251 171C267 154 284 136 273 136C261 136 240 186 254 185Q262 185 281 166M120 148L121 146"
+      />
+    </defs>
+    <g transform="rotate(-6 170 113)">
+      <path
+        fill="#e1faff"
+        stroke="#142753"
+        stroke-width="4"
+        d="M65 58L125 18L143 30L179 1L209 27L230 17L278 59Z"
+      />
+      <path
+        fill="#3c74b4"
+        stroke="none"
+        d="M78 56L125 26L114 42L127 38L137 44L180 6L167 30L181 25L199 47L197 34L214 40L230 22L222 38L262 58Z"
+      />
+      <g transform="translate(20 0) skewX(-11)" stroke-linejoin="round">
+        <use href="#letters" y="7" stroke="#071637" stroke-width="13" />
+        <use href="#letters" y="5" stroke="#3766a8" stroke-width="5" />
+        <use href="#letters" stroke="#10234d" stroke-width="7" />
+        <use href="#letters" fill="url(#ice)" stroke="none" />
+      </g>
+      <use href="#script" y="3" stroke="#081838" stroke-width="13" />
+      <use href="#script" stroke="url(#sun)" stroke-width="6.8" />
+      <path
+        d="M69 213Q160 191 290 197Q205 182 94 200Z"
+        fill="#ffc354"
+        stroke="#0a1c42"
+        stroke-width="3"
+      />
+      <path
+        d="M49 32v16m-8-8h16m221-22v20m-10-10h20M34 164v14m-7-7h14m264-15v18m-9-9h18"
+        stroke="#fff4be"
+        stroke-width="4"
+      />
+    </g>
+  </svg>
+  <aside>
+    <h2>Puntos</h2>
+    <div id="score">000000</div>
+    <div class="row gold">
+      <div>
+        <svg viewBox="0 0 24 24">
+          <path d="M6 4h12v5c0 10-12 10-12 0ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v4m-5 1h10" />
+        </svg>
+        <span>Récord</span>
+      </div>
+      <div id="best">000000</div>
+    </div>
+    <hr />
+    <div class="row">
+      <h2>Bolas</h2>
+      <div id="balls"><i></i><i></i><i></i></div>
+    </div>
+  </aside>
+  <nav>
+    <h2>Controles</h2>
+    <div class="row keys">
+      Paletas
+      <div>
+        <kbd
+          ><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+        ></kbd>
+        <kbd
+          ><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+        ></kbd>
+      </div>
+    </div>
+    <div class="row keys">
+      Lanzar <kbd title="Mantén pulsado para cargar el muelle y suelta para lanzar">Espacio</kbd>
+    </div>
+    <hr />
+    <div class="row"><label for="speed">Velocidad</label><output>1,0×</output></div>
+    <input id="speed" type="range" min="0.1" max="3" step="0.1" value="1" />
+    <div class="row ticks"><span>0,1×</span><span>3×</span></div>
+    <button title="Mantén para cargar y suelta para lanzar" id="small">Lanzar</button>
+  </nav>
+  <div id="tools">
+    <button id="sound" title="Sonido (M)" aria-label="Sonido">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3Z" />
+        <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+        <path class="cross" d="m16 9 6 6m0-6-6 6" />
+      </svg>
+    </button>
+    <button id="pause" title="Pausa (P)" aria-label="Pausa">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path class="bars" d="M7 5h2v14H7zm8 0h2v14h-2Z" />
+        <path class="triangle" d="M7 4v16l12-8Z" />
+      </svg>
+    </button>
+    <button id="reset" title="Reiniciar (R)" aria-label="Reiniciar">
+      <svg viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 0 7M4 3v6h6" /></svg>
+    </button>
+  </div>
+  <script>
+    "use strict";
+    const $ = (q) => document.querySelector(q),
+      PI = Math.PI,
+      TAU = 2 * PI,
+      { sin, cos, hypot, min, max, abs, sqrt } = Math;
+    let c,
+      seed = 12,
+      W,
+      H,
+      X,
+      Y,
+      S,
+      dpr,
+      compact,
+      time = 0;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function ctx(el, w, h, k) {
+      el.width = Math.round(w * k);
+      el.height = Math.round(h * k);
+      let a = el.getContext("2d", { willReadFrequently: el.id === "scene" || el.id === "board" });
+      a.setTransform(el.width / w, 0, 0, el.height / h, 0, 0);
+      a.lineCap = a.lineJoin = "round";
+      return a;
+    }
+    function grad(y, h, ...colors) {
+      let g = c.createLinearGradient(0, y, 0, y + h);
+      colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+      return g;
+    }
+    function disk(x, y, r, f) {
+      c.fillStyle = f;
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    function box(x, y, w, h, f, r = 0) {
+      c.fillStyle = f;
+      if (!r) c.fillRect(x, y, w, h);
+      else {
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.fill();
+      }
+    }
+    function glow(x, y, r, color, a = 1) {
+      let g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, color.slice(0, 7) + "00");
+      c.globalAlpha *= a;
+      box(x - r, y - r, r * 2, r * 2, g);
+      c.globalAlpha /= a;
+    }
+    function path(p) {
+      c.beginPath();
+      c.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    }
+    function poly(p, f) {
+      path(p);
+      c.fillStyle = f;
+      c.fill();
+    }
+    function line(p, f, w = 1) {
+      path(p);
+      c.strokeStyle = f;
+      c.lineWidth = w;
+      c.stroke();
+    }
+    function star(x, y, r, f) {
+      poly(
+        [
+          x,
+          y - r,
+          x + r * 0.16,
+          y - r * 0.16,
+          x + r * 0.78,
+          y,
+          x + r * 0.16,
+          y + r * 0.16,
+          x,
+          y + r,
+          x - r * 0.16,
+          y + r * 0.16,
+          x - r * 0.78,
+          y,
+          x - r * 0.16,
+          y - r * 0.16,
+        ],
+        f,
+      );
+    }
+    function sky(w, h) {
+      box(0, 0, w, h, grad(0, h, "#07132f", "#142f62", "#4c5591", "#ee9fae", "#354374"));
+      for (let i = 0; i < w * 0.55; i++) {
+        let x = rnd() * w,
+          y = rnd() * h * 0.64;
+        disk(x, y, 0.35 + rnd() * 0.85, "#d7f4ff99");
+        if (i % 31 == 0) star(x, y, 2 + rnd() * 3, "#ecffff");
+      }
+    }
+    function mountain(x, y, w, h, far) {
+      let base = y + h;
+      for (let side of [-1, 1]) {
+        let edge = [x, y],
+          prev = 0;
+        for (let i = 1; i <= 55; i++) {
+          let t = i / 55;
+          prev = 0.74 * prev + (rnd() - 0.5) * 0.064;
+          edge.push(x + side * t * w, y + h * (t + prev));
+        }
+        poly(
+          [...edge, x + side * w, base + 30, x, base + 30],
+          far ? "#535c94" : side < 0 ? "#344880" : "#253569",
+        );
+        for (let i = 0; i < 108;) {
+          let j = min(110, i + 2 * (2 + Math.floor(rnd() * 5)));
+          let a = edge[i],
+            b = edge[i + 1],
+            d = edge[j],
+            e = edge[j + 1],
+            t = i / 110,
+            l = h * (0.13 + rnd() * 0.57) * (1 - t);
+          let color = far
+            ? "#9499ce"
+            : side < 0
+              ? ["#a5bcee", "#819fdc", "#c7d7fc"][i % 3]
+              : ["#485c99", "#657ab7", "#5369a4"][i % 3];
+          let u = d - side * l * 0.17;
+          poly(
+            [
+              ...edge.slice(i, j + 2),
+              u,
+              e + l * 0.65,
+              u - side * l * 0.03,
+              e + l * 0.35,
+              a + side * l * 0.03,
+              b + l,
+            ],
+            color,
+          );
+          poly(
+            [a, b, a - side * l * 0.15, b + l * 0.48, a + side * l * 0.03, b + l],
+            far ? "#8493c5" : side < 0 ? "#718ccc" : "#374c86",
+          );
+          i = j;
+        }
+      }
+    }
+    function pine(x, y, h, near = 0) {
+      let f = ["#233868", "#101f46", "#081532"][near];
+      box(x - h * 0.017, y - h, h * 0.034, h, f);
+      for (let i = 0; i < 13; i++) {
+        let t = i / 13,
+          b = y - h + t * h * 0.84,
+          w = h * (0.035 + 0.18 * t),
+          p = [x, b - h * 0.07];
+        for (let s of [-1, 1]) {
+          let l = w * (0.73 + rnd() * 0.47) * s;
+          poly(
+            [
+              ...p,
+              x + l * 0.68,
+              b + h * 0.119,
+              x + l,
+              b + h * 0.16,
+              x + l * 0.36,
+              b + h * 0.145,
+              x + l * 0.54,
+              b + h * 0.18,
+              x,
+              b + h * 0.155,
+            ],
+            f,
+          );
+          if (rnd() < 0.71)
+            poly(
+              [
+                x,
+                b,
+                x + l * 0.51,
+                b + h * 0.089,
+                x + l * 0.46,
+                b + h * 0.07,
+                x + l * 0.94,
+                b + h * 0.15,
+                x + l * 0.23,
+                b + h * 0.109,
+              ],
+              ["#647fba", "#47659b", "#233e6a"][near],
+            );
+        }
+      }
+    }
+    let perches = [];
+    function house(x, y, w, inside = false) {
+      let h = w * 0.49,
+        l = x - w * 0.46,
+        r = x + w * 0.46,
+        t = y - h * 0.66;
+      box(l, y - 2, w * 0.92, h + 3, "#301e39");
+      poly([l, y, x, t, r, y], "#492943");
+      box(l, y + 2, w * 0.92, h, grad(y, h, "#301f41", "#714055", "#392745"));
+      for (let i = 0; i < 8; i++) box(l, y + (h * i) / 8, w * 0.92, 1, "#291c3888");
+      box(x + w * 0.2, t, w * 0.1, h * 0.61, "#282341");
+      box(x + w * 0.18, t - 2, w * 0.14, w * 0.045, "#d3eaff", 2);
+      for (let j = -1; j <= 1; j++)
+        for (let k = 0; k < 2; k++) {
+          if (k == 0 && j) continue;
+          let a = x + w * j * 0.29,
+            b = y + (k ? 0.23 : -0.09) * w;
+          box(a - w * 0.086, b - w * 0.106, w * 0.172, w * 0.21, "#19152e");
+          box(
+            a - w * 0.064,
+            b - w * 0.084,
+            w * 0.128,
+            w * 0.168,
+            grad(b - w * 0.08, w * 0.16, "#ff9348", "#fff7a4"),
+          );
+          glow(a, b, w * 0.26, "#ff8b25", 0.46);
+          line([a, b - w * 0.09, a, b + w * 0.09], "#79383b", w * 0.018);
+          line([a - w * 0.07, b, a + w * 0.07, b], "#79383b", w * 0.014);
+        }
+      let p = [x - w * 0.54, y + 2, x, t - 3, x + w * 0.54, y + 2];
+      if (!inside || w >= 100) {
+        let b = y + h;
+        poly(
+          [
+            l - w * 0.12,
+            b + w * 0.065,
+            l,
+            b - w * 0.042,
+            x,
+            b - w * 0.014,
+            r,
+            b - w * 0.036,
+            r + w * 0.14,
+            b + w * 0.065,
+          ],
+          inside ? "#698db7" : "#6480b3",
+        );
+        glow(x, b, w * 0.41, "#ffb348", 0.13);
+      }
+      line(p, "#1b1837", w * 0.141);
+      line(p, "#799dd1", w * 0.1);
+      line(
+        p.map((v, i) => (i % 2 ? v - w * 0.027 : v)),
+        "#ddf5ff",
+        w * 0.069,
+      );
+      if (inside && x >= 166 && x <= 345 && w >= 57 && y > 460)
+        for (let s of [-1, 1]) addSnow(x, t - w * 0.075, x + s * w * 0.54, y - w * 0.05, "house");
+      for (let i = 0; i < 14; i++) {
+        let u = (i + 0.5) / 14;
+        disk(x + w * 1.08 * (u - 0.5), t + (y - t) * abs(2 * u - 1) + w * 0.07, w * 0.012, "#ffcf75");
+      }
+      for (let s of [-1, 1]) perches.push({ x, y: t - w * 0.065, dx: s * w * 0.52, dy: y - t, inside });
+    }
+    function landscape() {
+      seed = 132;
+      sky(W, H * 1.08);
+      let mx = W * 0.802,
+        my = compact ? max(60, Y * 0.63) : H * 0.176,
+        mr = min(H * 0.042, W * 0.036);
+      glow(mx, my, mr * 4, "#a4dfff", 0.36);
+      glow(mx, my, mr * 1.7, "#fffbd9", 0.48);
+      disk(mx, my, mr, grad(my - mr, mr * 2, "#fffef1", "#ffedc8"));
+      for (let i = 0; i < 26; i++) {
+        let a = rnd() * TAU,
+          r = rnd() * mr * 0.8;
+        disk(mx + cos(a) * r, my + sin(a) * r, mr * rnd() * 0.14, "#e1cfc335");
+      }
+      for (let i = -1; i < 10; i++)
+        mountain((i * W) / 9, H * (0.31 + rnd() * 0.13), H * 0.4, H * 0.29, true);
+      for (let x of [0.23, 0.96, 0.04, 0.68])
+        mountain(x * W, H * (x === 0.96 ? 0.284 : 0.36), H * 0.47, H * 0.36);
+      box(0, H * 0.46, W, H * 0.32, grad(H * 0.46, H * 0.32, "#9581bb00", "#807fb2", "#3b5586"));
+      for (let j = 0; j < 3; j++) {
+        let base = (x) => H * (0.7 + j * 0.074 + 0.045 * sin((x / H) * 6 + j * 4));
+        for (let x = 0; x < W; x += 4) box(x, base(x), 5, H, ["#4a659b", "#334e82", "#182d59"][j]);
+        for (let x = 0; x < W; x += H * 0.014) pine(x, base(x), H * (0.035 + rnd() * 0.128), j ? 1 : 0);
+        for (let x = 0; x < W; x += H * (0.035 + rnd() * 0.048))
+          house(x, base(x) - H * 0.013, H * (0.034 + rnd() * 0.047));
+      }
+      for (let s of [0, 1]) {
+        let at = (u) => (s ? W - u * H : u * H);
+        pine(at(0.25), H * 0.91, H * 0.235, 1);
+        house(at(0.265), H * 0.857, H * 0.122);
+        house(at(0.108), H * 0.818, H * 0.193);
+        pine(at(0.017), H * 0.91, H * 0.34, 2);
+        pine(at(0.337), H * 0.942, H * 0.23, 2);
+      }
+      for (let j = 0; j < 3; j++) {
+        let p = [0, H];
+        for (let x = 0; x <= W + 10; x += 10)
+          p.push(x, H * (0.912 + 0.045 * j + 0.024 * sin((x / H) * 8 + j * 4)));
+        poly(
+          [...p, W, H],
+          grad(H * (0.89 + 0.045 * j), 0.07 * H, ["#88a4d4", "#506da5", "#264274"][j], "#0c1a42"),
+        );
+      }
+      for (let s of [0, 1])
+        for (let i = 0; i < 8; i++)
+          pine(
+            s ? W - i * H * 0.026 : i * H * 0.026,
+            H * 1.05,
+            H * (0.29 - i * 0.024 + rnd() * 0.055),
+            2,
+          );
+    }
+    const cyan = "#32ecff",
+      pink = "#ff4684",
+      gold = "#ffb836";
+    function arch(inset) {
+      let x = 22 + inset,
+        w = 258 - inset,
+        h = 218 - inset,
+        p = [x, 846, x, 240];
+      for (let i = 1; i <= 72; i++) {
+        let a = (PI * i) / 72;
+        p.push(280 - w * cos(a), 240 - h * sin(a));
+      }
+      return [...p, 560 - x, 846];
+    }
+    const outer = arch(0),
+      frame = [...outer, 536, 861, 524, 874, 509, 878, 51, 878, 36, 874, 24, 861, 22, 846];
+    // El dibujo y las colisiones comparten esta geometría.
+    let rails = [],
+      walls = [],
+      snow = [],
+      bumpers = [
+        { x: 264, y: 164, color: pink },
+        { x: 155, y: 302, color: cyan },
+        { x: 365, y: 302, color: gold },
+      ];
+    for (let b of bumpers) {
+      b.flash = b.cool = 0;
+      b.r = 43;
+    }
+    function surface(p, r, kind = "rail", color = cyan, cap = false) {
+      rails.push({ p, r, kind, color });
+      for (let i = 0; i < p.length - 2; i += 2) {
+        let [x, y, a, b] = p.slice(i, i + 4),
+          dx = a - x,
+          dy = b - y,
+          len = hypot(dx, dy);
+        walls.push({
+          x,
+          y,
+          dx,
+          dy,
+          l2: len * len,
+          r,
+          kind,
+          color,
+          minX: min(x, a) - r - 13,
+          maxX: max(x, a) + r + 13,
+          minY: min(y, b) - r - 13,
+          maxY: max(y, b) + r + 13,
+        });
+        if (cap && abs(dx) > abs(dy) * 0.38) addSnow(x, y - r, a, b - r);
+      }
+    }
+    function addSnow(x, y, a, b, owner = null) {
+      let n = max(1, Math.round(hypot(a - x, b - y) / 4));
+      for (let j = 0; j < n; j++) {
+        let t = (j + 0.5) / n;
+        snow.push({ x: x + t * (a - x), y: y + t * (b - y), v: 3 + rnd() * 3, owner });
+      }
+    }
+    surface([22, 858, ...outer, 538, 858], 8, "outer");
+    surface([90, 93, 103, 133], 7, "rail", gold);
+    surface([494, 244, 494, 858], 6, "launch");
+    for (let sign of [-1, 1]) {
+      let map = (p) => p.map((v, i) => (i % 2 ? v : 258 + sign * (v - 258))),
+        color = sign < 0 ? cyan : pink;
+      surface(
+        map([432, 207, 445, 232, 452, 265, 454, 309, 448, 350, 435, 383, 409, 414, 390, 425]),
+        7,
+        "rail",
+        color,
+        true,
+      );
+      surface(map([486, 460, 419, 496, 381, 525]), 8, "roof", color, true);
+      surface(map([489, 648, 474, 700, 450, 736, 411, 761, 362, 774]), 8, "feed", color, true);
+      surface(map([397, 599, 380, 645, 326, 701, 385, 673, 397, 599]), 6, "sling", color, true);
+      surface(map([439, 576, 434, 660, 426, 689, 409, 708]), 5, "rail", color, true);
+    }
+    for (let b of bumpers)
+      for (let i = -12; i <= 12; i++) {
+        let a = i * 0.079;
+        snow.push({ x: b.x + 43 * sin(a), y: b.y - 43 * cos(a), v: 4 + rnd() * 3, owner: b });
+      }
+    const flippers = [1, -1].map((s) => ({
+      x: 258 - 104 * s,
+      y: 776,
+      s,
+      a: 0.42,
+      omega: 0,
+      held: false,
+    }));
+    function flipperEnd(f) {
+      return [f.x + f.s * 76 * cos(f.a), f.y + 76 * sin(f.a)];
+    }
+    function snowflake(x, y, r, f, w) {
+      c.save();
+      c.translate(x, y);
+      for (let i = 0; i < 6; i++) {
+        line([0, 0, 0, -r], f, w);
+        line([-r * 0.24, -r * 0.51, 0, -r * 0.73, r * 0.24, -r * 0.51], f, w * 0.86);
+        c.rotate(PI / 3);
+      }
+      c.restore();
+    }
+    function bumper(b) {
+      let { x, y, color: f } = b;
+      glow(x, y + 5, 82, f, 0.44);
+      disk(x, y + 6, 47, "#060e26");
+      disk(x, y, 46, grad(y - 44, 88, "#f3fdff", "#5681af", "#0b1c46", "#9dcee7"));
+      disk(x, y, 42, "#0c1736");
+      disk(x, y, 39, f);
+      disk(x, y, 36, "#152044");
+      disk(x, y, 32, grad(y - 32, 64, f, "#172147"));
+      disk(x, y, 30, "#121b42aa");
+      glow(x, y, 35, f, 0.55);
+      snowflake(x, y, 23, f, 5);
+      snowflake(x, y, 23, "#fff", 2.4);
+      for (let i = 0; i < 16; i++) {
+        let a = (i * PI) / 8;
+        disk(x + cos(a) * 37.5, y + sin(a) * 37.5, 1.3, "white");
+      }
+    }
+    function lamp(x, y, f, r = 4) {
+      glow(x, y, r * 3.8, f, 0.67);
+      disk(x, y, r + 1, "#0c1631");
+      disk(x, y, r, f);
+      disk(x, y, r * 0.58, "#fffae5");
+    }
+    function metal(p, r, f) {
+      line(p, "#030922aa", r * 2 + 9);
+      line(p, "#92bae9", r * 2 + 2);
+      line(p, "#183365", r * 2);
+      line(p, "#08132f", r * 1.52);
+      line(p, f, r * 0.68);
+      line(p, "#ffffffaa", r * 0.23);
+    }
+    function chevron(x, y, a, f, s = 1) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      c.scale(s, s);
+      glow(0, 0, 19, f, 0.49);
+      poly([-11, 7, 0, -2, 11, 7, 11, 0, 0, -10, -11, 0], f);
+      line([-10, 0, 0, -9, 10, 0], "#ffffffbb", 1.5);
+      c.restore();
+    }
+    function drawBoard() {
+      seed = 5412;
+      line(frame, "#071024", 42);
+      line(frame, "#4e719a", 37);
+      line(frame, "#d7f0ff", 33);
+      line(frame, "#6089bb", 29);
+      line(frame, "#152d57", 24);
+      path(frame);
+      c.save();
+      c.clip();
+      sky(560, 630);
+      mountain(395, 121, 217, 248, true);
+      mountain(122, 132, 195, 220, true);
+      mountain(260, 207, 199, 177, false);
+      box(0, 295, 560, 606, grad(295, 380, "#647fb400", "#4769a0", "#1d4172", "#102348"));
+      for (let i = 0; i < 65; i++) {
+        let x = rnd() * 520;
+        pine(x, 432 + sin(x * 0.027) * 21, 24 + rnd() * 80);
+      }
+      for (let i = 0; i < 16; i++) house(i * 36, 413 + rnd() * 27, 30 + rnd() * 38, true);
+      for (let x = 0; x < 550; x += 11) pine(x, 500 + sin(0.04 * x) * 13, 40 + rnd() * 65, 1);
+      box(0, 457, 560, 450, grad(457, 360, "#25437700", "#24518a", "#183965", "#102246"));
+      for (let x of [65, 451]) {
+        house(x, 524, 126, true);
+        pine(x < 100 ? 41 : 471, 614, 122, 2);
+      }
+      house(263, 473, 100, true);
+      house(190, 481, 59, true);
+      house(340, 484, 62, true);
+      for (let x of [139, 157, 369, 390]) pine(x, 535, 64 + rnd() * 39, 1);
+      for (let i = 0; i < 7; i++) {
+        let p = [0, 905];
+        for (let x = 0; x <= 560; x += 8) p.push(x, 512 + 37 * i + sin(x * 0.014 + i * 2) * 22);
+        poly([...p, 560, 905], grad(515 + 37 * i, 90, "#78b0e350", "#32629c00"));
+      }
+      for (let i = 0; i < 48; i++) {
+        let x = rnd() * 494;
+        pine(x, 800 + rnd() * 100, 40 + ((145 * abs(x - 258)) / 258) * rnd(), 1);
+      }
+      box(0, 661, 560, 229, grad(661, 190, "#081c4300", "#071a3eca"));
+      for (let i = 0; i < 124; i++)
+        star(23 + rnd() * 465, 505 + rnd() * 345, 1 + rnd() * 2, "#b3edff99");
+      for (let r of [69, 65, 58]) {
+        disk(258, 639, r, r == 69 ? "#74d5ff44" : r == 65 ? "#142e5a80" : "#10295877");
+      }
+      for (let a = 0; a < 24; a++) {
+        let angle = (a * PI) / 12;
+        star(258 + cos(angle) * 61, 639 + sin(angle) * 61, a % 3 ? 2 : 4, "#a6dfffaf");
+      }
+      snowflake(258, 639, 45, "#8bdfff50", 5);
+      snowflake(258, 639, 45, "#b0e8ff72", 1.5);
+      box(495, 244, 44, 633, grad(244, 605, "#15274966", "#081633", "#0b1b42", "#050d28"));
+      for (let j = 0; j < 3; j++) chevron(516, 639 + j * 23, 0, gold, 0.83);
+      for (let rail of rails) {
+        let { p, r, kind, color } = rail;
+        if (kind === "outer") continue;
+        if (kind === "sling") {
+          poly(p, "#102046");
+          let x = p[0] > 258 ? 385 : 131;
+          glow(x, 660, 49, color, 0.61);
+          for (let i = 0; i < 3; i++) lamp(x + (x > 258 ? -1 : 1) * i * 9, 643 + i * 13, color, 3);
+        }
+        metal(p, r, color);
+        if (kind === "feed" || kind === "rail")
+          for (let j of [0, p.length - 2]) {
+            disk(p[j], p[j + 1], r + 2, "#badcf6");
+            disk(p[j], p[j + 1], r - 1, "#213d65");
+            disk(p[j], p[j + 1], r - 3, color);
+          }
+      }
+      for (let s of [-1, 1]) {
+        for (let j = 0; j < 3; j++)
+          chevron(258 + s * (187 - j * 8), 399 + j * 19, -s * 0.59, s < 0 ? cyan : pink, 0.78);
+        for (let j = 0; j < 3; j++) chevron(258 + s * (70 - j * 7), 562 - j * 18, -s * 0.34, gold, 0.76);
+        for (let j = 0; j < 3; j++) lamp(258 + s * 74, 736 + j * 15, s < 0 ? cyan : pink, 3.8);
+      }
+      for (let b of bumpers) bumper(b);
+      c.restore();
+      metal(frame, 9, "#52dfff");
+      for (let i = 4; i < 148; i += 4)
+        lamp(outer[i], outer[i + 1], i % 12 === 0 ? "#ffe285" : "#8defff", 3.3);
+      for (let y = 268; y < 850; y += 41) for (let x of [22, 538]) lamp(x, y, "#8defff", 3);
+      box(147, 828, 221, 41, grad(828, 40, "#06122a00", "#03071a", "#03071a"), 12);
+      for (let j = 0; j < 3; j++) chevron(258, 835 + 11 * j, PI, "#e65588", 0.55);
+      for (let x of [57, 459])
+        for (let i = 0; i < 4; i++) lamp(x + (x < 258 ? 1 : -1) * i * 21, 847, gold, 3.5);
+      for (let x of [21, 539])
+        for (let y of [239, 564, 841]) {
+          disk(x, y, 8, "#0a1a42");
+          disk(x, y, 6, grad(y - 6, 13, "#ecffff", "#547da2"));
+          line([x - 3, y + 2, x + 3, y - 2], "#263960", 1.6);
+        }
+    }
+    function drawFlipper(f) {
+      let p = [f.x, f.y, ...flipperEnd(f)],
+        q = p.map((v, i) => (i % 2 ? v + 5 : v));
+      line(q, "#07122c", 29);
+      line(p, "#ffbec8", 26);
+      line(p, "#a51e50", 23);
+      line(
+        p.map((v, i) => (i % 2 ? v - 2 : v)),
+        "#ff3e65",
+        19,
+      );
+      line(
+        p.map((v, i) => (i % 2 ? v - 6 : v)),
+        "#ffad94",
+        5,
+      );
+      disk(f.x, f.y, 13, "#17284d");
+      disk(f.x, f.y, 10, grad(f.y - 10, 20, "#f1ffff", "#6082b8"));
+      disk(f.x, f.y, 6, "#a31c43");
+      disk(f.x, f.y, 4, "#ff5777");
+    }
+    function drawBall(x, y) {
+      disk(x + 1, y + 4, 12, "#00072f99");
+      let g = c.createRadialGradient(x - 4, y - 6, 1, x, y, 12);
+      ["#fff", "#e8faff", "#96b5dc", "#2a4779", "#0d2044", "#9ac6ef", "#fff"].forEach((v, i) =>
+        g.addColorStop(i / 6, v),
+      );
+      disk(x, y, 12, g);
+      disk(x - 4, y - 6, 2.7, "white");
+      disk(x + 7, y - 3, 1.6, "#ffe6b4");
+    }
+    let ball,
+      points,
+      record = 0,
+      lives,
+      paused = false,
+      over = false,
+      rate = 1,
+      charge = 0,
+      charging = false,
+      rest = 0,
+      respawn = 0,
+      muted = false,
+      audio,
+      hitDelay = 0,
+      particles = [],
+      labels = [];
+    try {
+      record = Number(localStorage.alpineBest) || 0;
+    } catch {}
+    function unlock() {
+      if (!audio && window.AudioContext) audio = new AudioContext();
+      if (audio?.state === "suspended") audio.resume();
+    }
+    function tone(freq, duration, vol = 0.05, end = freq, type = "sine") {
+      if (!audio || muted || audio.state !== "running") return;
+      duration /= rate;
+      let t = audio.currentTime,
+        o = audio.createOscillator(),
+        g = audio.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      o.frequency.exponentialRampToValueAtTime(end, t + duration);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      o.connect(g);
+      g.connect(audio.destination);
+      o.start();
+      o.stop(t + duration);
+    }
+    function score(n = 0) {
+      points += n;
+      if (points > record) {
+        record = points;
+        try {
+          localStorage.alpineBest = record;
+        } catch {}
+      }
+      for (let [key, v] of [
+        ["score", points],
+        ["best", record],
+      ])
+        $("#" + key).textContent = String(v).padStart(6, "0");
+      document.querySelectorAll("i").forEach((el, i) => el.classList.toggle("off", i >= lives));
+    }
+    function prepare() {
+      ball = { x: 516, y: 754, vx: 0, vy: 0, ready: true };
+      respawn = rest = charge = 0;
+      charging = false;
+    }
+    function reset() {
+      release();
+      acc = 0;
+      lives = 3;
+      points = 0;
+      paused = over = false;
+      prepare();
+      score();
+      particles = [];
+      labels = [];
+      hitDelay = 0;
+      lastTrack = null;
+      for (let b of bumpers) b.flash = b.cool = 0;
+      for (let f of flippers) {
+        f.held = false;
+        f.a = 0.42;
+        f.omega = 0;
+      }
+      menu();
+    }
+    function menu() {
+      $("#overlay").hidden = !over && !paused;
+      $("#overlay strong").textContent = over ? "Fin de partida · " + points : "Pausa";
+      $("#overlay button").textContent = over ? "Volver a jugar" : "Continuar";
+      $("#pause").classList.toggle("play", paused);
+      $("#pause").title = paused ? "Continuar (P)" : "Pausa (P)";
+    }
+    function pause() {
+      if (over) return;
+      paused = !paused;
+      release();
+      menu();
+    }
+    function launch() {
+      if (!ball.ready || over || paused || respawn) return;
+      ball.ready = false;
+      ball.vy = -1714 - charge * 201;
+      ball.vx = 0;
+      charging = false;
+      charge = 0;
+      tone(115, 0.28, 0.09, 720, "triangle");
+    }
+    function burst(x, y, n, v = 100, color = "#e6fbff") {
+      for (let i = 0; i < n && particles.length < 460; i++)
+        particles.push({
+          x,
+          y,
+          vx: (rnd() - 0.5) * v * 2,
+          vy: -rnd() * v * 1.35,
+          r: rnd() * 2.2 + 0.65,
+          t: 0.24 + rnd() * 0.54,
+          color,
+        });
+    }
+    function disturb(x, y, r, force) {
+      for (let q of snow) {
+        let d = (q.x - x) ** 2 + (q.y - y) ** 2;
+        if (d < r * r && q.v > 0) {
+          let loss = min(q.v, force * (1 - d / (r * r)));
+          if (loss > 0.38) burst(q.x, q.y - q.v, Math.ceil(loss * 0.75), 35 + force * 12);
+          q.v -= loss;
+        }
+      }
+    }
+    // Proyección sobre una cápsula. El impulso usa la velocidad normal relativa
+    // al punto de contacto, que depende del giro de la paleta y la distancia al eje.
+    function contact(x, y, dx, dy, l2, r, e, kind, obj) {
+      let b = ball,
+        t = l2 ? max(0, min(1, ((b.x - x) * dx + (b.y - y) * dy) / l2)) : 0;
+      let nx = b.x - x - t * dx,
+        ny = b.y - y - t * dy,
+        d2 = nx * nx + ny * ny,
+        R = 12 + r;
+      if (d2 >= R * R) return;
+      let d = sqrt(d2) || 0.001;
+      nx /= d;
+      ny /= d;
+      b.x += nx * (R - d + 0.001);
+      b.y += ny * (R - d + 0.001);
+      resolved = true;
+      let speed = obj && kind === "flip" ? obj.omega * obj.s * t * (dx * ny - dy * nx) : 0;
+      let v = b.vx * nx + b.vy * ny - speed;
+      if (v >= 0) return;
+      let impulse = -(1 + e) * v;
+      if (kind === "bumper" && obj.cool <= 0) {
+        obj.cool = 0.095;
+        obj.flash = 1;
+        impulse = max(impulse, 745 - v);
+        score(100);
+        labels.push({ x, y, t: 0.7 });
+        burst(b.x, b.y, 17, 172, obj.color);
+        disturb(x, y, 104, 10);
+        let hz = [784, 523, 659][bumpers.indexOf(obj)];
+        tone(hz, 0.45, 0.095);
+        tone(hz * 1.5, 0.27, 0.034);
+      } else if (kind === "sling" && v < -75 && hitDelay <= 0) {
+        impulse = max(impulse, 607 + 63 * sin(7.7 * time) - v);
+        score(25);
+        tone(300, 0.15, 0.06, 670);
+        burst(b.x, b.y, 11, 118, obj.color);
+        hitDelay = 0.06;
+      } else if (v < -180 && hitDelay <= 0) {
+        hitDelay = 0.038;
+        tone(155, 0.08, 0.037, 53, "triangle");
+        disturb(b.x, b.y, 54, min(7, -v * 0.008));
+      }
+      if (v > -26 && kind !== "bumper" && kind !== "flip") impulse = -v;
+      b.vx += impulse * nx;
+      b.vy += impulse * ny;
+    }
+    // Un reloj para todas las animaciones. Incluso a 0,1× hay 72 pasos por segundo real.
+    const step = 1 / 720;
+    let resolved = false;
+    function physics(dt) {
+      time += dt;
+      hitDelay -= dt;
+      for (let b of bumpers) {
+        b.flash = max(0, b.flash - dt * 1.86);
+        b.cool -= dt;
+      }
+      for (let f of flippers) {
+        let old = f.a;
+        f.a = f.held ? max(-0.54, old - 14 * dt) : min(0.42, old + 9 * dt);
+        f.omega = (f.a - old) / dt;
+      }
+      if (respawn > 0) {
+        respawn -= dt;
+        if (respawn <= 0) prepare();
+        return;
+      }
+      let b = ball;
+      if (b.ready) {
+        if (charging) charge = min(1, charge + dt * 1.3);
+        b.y = 754 + charge * 57;
+        return;
+      }
+      // La bola avanza hasta 3 px y la punta de la paleta hasta 1,48 px por paso.
+      b.vy += 1200 * dt;
+      b.vx *= 1 - 0.034 * dt;
+      b.vy *= 1 - 0.034 * dt;
+      let v2 = b.vx * b.vx + b.vy * b.vy;
+      if (v2 > 2160 ** 2) {
+        let k = 2160 / sqrt(v2);
+        b.vx *= k;
+        b.vy *= k;
+      }
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      for (let i = 0; i < 10; i++) {
+        resolved = false;
+        for (let w of walls) {
+          if (b.x < w.minX || b.x > w.maxX || b.y < w.minY || b.y > w.maxY) continue;
+          contact(w.x, w.y, w.dx, w.dy, w.l2, w.r, w.kind === "outer" ? 0.65 : 0.69, w.kind, w);
+        }
+        for (let o of bumpers) contact(o.x, o.y, 0, 0, 0, o.r, 0.92, "bumper", o);
+        for (let f of flippers)
+          contact(f.x, f.y, f.s * 76 * cos(f.a), 76 * sin(f.a), 5776, 13, 0.69, "flip", f);
+        if (!resolved) break;
+      }
+      if (b.x > 500 && b.y >= 754 && b.vy > 0) {
+        prepare();
+        return;
+      }
+      if (b.y > 852) {
+        lives--;
+        score();
+        release();
+        tone(382, 0.65, 0.1, 65, "triangle");
+        if (!lives) {
+          over = true;
+          menu();
+        } else respawn = 0.72;
+        return;
+      }
+      rest = v2 < 2600 ? rest + dt : 0;
+      if (rest > 1.3 && !(b.y > 720 && flippers.some((f) => f.held))) {
+        b.vx = b.x > 258 ? -138 : 138;
+        b.vy = -340;
+        rest = 0;
+      }
+    }
+    let birds = [],
+      flakes = [],
+      outside,
+      action,
+      lastTrack = null;
+    // La capa de polvo se repone poco a poco. La bola retira la nieve a lo largo de cada tramo.
+    const powder = document.createElement("canvas"),
+      dust = ctx(powder, 560, 900, 1);
+    let field;
+    function fillField() {
+      field = dust.createLinearGradient(0, 320, 0, 800);
+      field.addColorStop(0, "#defaff00");
+      field.addColorStop(0.58, "#defaff");
+      field.addColorStop(1, "#defaff22");
+      dust.fillStyle = field;
+      dust.fillRect(40, 312, 435, 470);
+    }
+    fillField();
+    function carve() {
+      if (ball.ready || respawn) {
+        lastTrack = null;
+        return;
+      }
+      let { x, y } = ball;
+      if (lastTrack && hypot(lastTrack.x - x, lastTrack.y - y) < 50) {
+        dust.globalCompositeOperation = "destination-out";
+        dust.lineWidth = 19;
+        dust.beginPath();
+        dust.moveTo(lastTrack.x, lastTrack.y);
+        dust.lineTo(x, y);
+        dust.stroke();
+        dust.globalCompositeOperation = "source-over";
+      }
+      lastTrack = { x, y };
+    }
+    function illumination(x, y, base) {
+      let best = 0,
+        color;
+      for (let b of bumpers)
+        if (b.flash > 0) {
+          let strength = b.flash * (1 - ((x - b.x) ** 2 + (y - b.y) ** 2) / 29000);
+          if (strength > best) {
+            best = strength;
+            color = b.color;
+          }
+        }
+      if (!best) return base;
+      let value = parseInt(color.slice(1), 16),
+        orig = parseInt(base.slice(1), 16);
+      let blend = (shift) =>
+        Math.round(((orig >> shift) & 255) * (1 - best) + ((value >> shift) & 255) * best);
+      return "rgb(" + blend(16) + "," + blend(8) + "," + blend(0) + ")";
+    }
+    // Índice espacial de los depósitos de nieve en celdas de 16 px.
+    const deposits = Array.from({ length: 36 * 58 }, () => []);
+    function initWeather() {
+      for (let cell of deposits) cell.length = 0;
+      for (let q of snow) {
+        q.limit = q.owner === "house" ? 4 : 7.5;
+        for (let y = (q.y >> 4) - 1; y <= q.y >> 4; y++)
+          for (let x = (q.x - 5) >> 4; x <= (q.x + 5) >> 4; x++) deposits[y * 36 + x].push(q);
+      }
+      let homes = perches.filter((p) =>
+        p.inside ? p.y > 355 && p.x > 130 && p.x < 388 : p.x < X - 8 || p.x > X + 560 * S + 8,
+      );
+      birds = [];
+      flakes = [];
+      for (let i = 0; i < 150; i++) {
+        let inside = compact || i < 49,
+          ps = homes.filter((p) => p.inside === inside),
+          home = ps[Math.floor(rnd() * ps.length)] || homes[0];
+        let u = rnd(),
+          x = home.x + home.dx * u,
+          y = home.y + home.dy * u - 2.5;
+        let perch = i % 3 === 0,
+          sign = i % 2 ? 1 : -1;
+        birds.push({
+          inside: home.inside,
+          hx: x,
+          hy: y,
+          x: perch
+            ? x
+            : inside
+              ? 260 + sign * (50 + rnd() * 148)
+              : W * (0.5 + sign * (0.26 + rnd() * 0.23)),
+          y: perch ? y : inside ? 120 + rnd() * 270 : H * (0.26 + rnd() * 0.18),
+          vx: sign * 25,
+          vy: 0,
+          perch,
+          wait: 2 + rnd() * 15,
+          a: rnd() * 6,
+          r: 0.58 + rnd() * 0.69,
+        });
+      }
+      for (let i = 0; i < min(1250, 440 + (W * H) / 1900); i++) {
+        let inside = i < 330;
+        flakes.push({
+          inside,
+          x: rnd() * (inside ? 560 : W),
+          y: rnd() * (inside ? 900 : H),
+          r: 0.4 + rnd() ** 2 * 1.8,
+          a: rnd() * TAU,
+          v: 21 + rnd() * 61,
+        });
+      }
+    }
+    // Separación, alineación y cohesión, seguidas del regreso al tejado.
+    function flock(dt) {
+      for (let b of birds) {
+        let k = b.inside ? 1 : S,
+          x = b.inside ? ball.x : X + S * ball.x,
+          y = b.inside ? ball.y : Y + S * ball.y;
+        let dx = b.x - x,
+          dy = b.y - y,
+          dist = dx * dx + dy * dy;
+        b.wait -= dt;
+        if (dist < (104 * k) ** 2 && dist > 0 && !respawn) {
+          let l = sqrt(dist);
+          b.vx = (dx / l) * 153 * k;
+          b.vy = ((dy / l) * 85 - 114) * k;
+          b.perch = false;
+          b.wait = 3 + b.r * 4;
+        }
+        if (b.perch) {
+          if (b.wait > 0) continue;
+          b.perch = false;
+          b.vy = -65 * k;
+          b.vx = sin(b.a) * 60 * k;
+          b.wait = 4 + 3 * b.r;
+        }
+        let ax = 0,
+          ay = 0,
+          n = 0;
+        for (let o of birds) {
+          if (o === b || o.inside !== b.inside || o.perch) continue;
+          let u = o.x - b.x,
+            v = o.y - b.y,
+            d = u * u + v * v;
+          if (d > 4600 * k * k) continue;
+          let pull = d < 210 * k * k ? -10 : 0.78;
+          ax += u * pull + o.vx - b.vx;
+          ay += v * pull + o.vy - b.vy;
+          n++;
+        }
+        let go = b.wait < 0,
+          tx = b.hx - b.x,
+          ty = b.hy - b.y;
+        if (go && tx * tx + ty * ty < (6 * k) ** 2) {
+          b.x = b.hx;
+          b.y = b.hy;
+          b.perch = true;
+          b.wait = 5 + rnd() * 17;
+          continue;
+        }
+        if (go) {
+          let d = hypot(tx, ty);
+          ax = (tx / d) * k * 64 - b.vx;
+          ay = (ty / d) * k * 64 - b.vy;
+          n = 0.24;
+        } else {
+          ax /= n || 1;
+          ay /= n || 1;
+          n = 1;
+          ax += 44 * k * sin(b.a + time * 0.9) + 18 * k;
+          ay += 29 * k * cos(time + b.a) - 9 * k;
+        }
+        b.vx += (ax * dt) / n;
+        b.vy += (ay * dt) / n;
+        let w = b.inside ? 560 : W,
+          h = b.inside ? 900 : H;
+        if (b.x < 30 * k) b.vx += 300 * k * dt;
+        if (b.x > w - 30 * k) b.vx -= 300 * k * dt;
+        if (b.inside) {
+          let border = b.y > 240 ? 30 : 280 - 245 * sqrt(max(0, 1 - ((b.y - 240) / 201) ** 2));
+          if (b.x < border + 15) b.vx += 300 * dt;
+          if (b.x > 530 - border) b.vx -= 300 * dt;
+        }
+        if (!go && !b.inside && X > 130) {
+          if (b.x < W / 2 && b.x > X - 15) b.vx -= 270 * k * dt;
+          if (b.x > W / 2 && b.x < X + 560 * S + 15) b.vx += 270 * k * dt;
+        }
+        if (b.y < 72 * k) b.vy += 400 * k * dt;
+        if (b.y > h * 0.87 && !go) b.vy -= 300 * k * dt;
+        b.x = max(4, min(w - 4, b.x + b.vx * dt));
+        b.y = max(4, min(h - 4, b.y + b.vy * dt));
+      }
+    }
+    function weather(dt) {
+      for (let q of snow) q.v = min(q.limit, q.v + dt * 0.36);
+      if (tick % 96 === 0) {
+        dust.globalAlpha = 0.054;
+        fillField();
+        dust.globalAlpha = 1;
+      }
+      carve();
+      if (!ball.ready && !respawn) disturb(ball.x, ball.y, 21, 6);
+      for (let f of flakes) {
+        let h = f.inside ? 900 : H,
+          w = f.inside ? 560 : W;
+        f.y += f.v * dt;
+        f.x += (10 + 15 * sin(time + f.a)) * dt;
+        if (f.y > h) {
+          f.y = 0;
+          f.x = rnd() * w;
+        }
+        if (f.x > w) f.x -= w;
+        if (f.x < 0) f.x += w;
+        if (f.inside && f.r > 0.7) {
+          for (let q of deposits[(f.y >> 4) * 36 + (f.x >> 4)]) {
+            let height = q.y - q.v * 1.5;
+            if (abs(f.x - q.x) < 4 && f.y >= height && f.y < height + 2) {
+              q.v = min(q.limit, q.v + f.r * 0.5);
+              f.y = rnd() * 900;
+              f.x = rnd() * 560;
+              break;
+            }
+          }
+        }
+      }
+      for (let p of particles) {
+        p.vy += 436 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.t -= dt;
+      }
+      particles = particles.filter((p) => p.t > 0);
+      for (let l of labels) {
+        l.t -= dt;
+        l.y -= 58 * dt;
+      }
+      labels = labels.filter((l) => l.t > 0);
+    }
+    function atmosphere(inside) {
+      for (let b of birds) {
+        if (b.inside !== inside) continue;
+        c.save();
+        c.translate(b.x, b.y);
+        let k = b.r * (inside ? 0.83 : min(1.34, H / 800));
+        c.scale(k, k);
+        let f = inside ? illumination(b.x, b.y, "#071431") : "#081535",
+          a = sin(time * 14 + b.a);
+        if (b.perch) {
+          disk(0, 0, 2.4, f);
+          disk(1.6, -2, 1.3, f);
+          poly([-4, 1, 1, -1, 0, 2], f);
+        } else {
+          let y = a * 3;
+          line([-5, y, -2, y * 0.64, 0, 1, 2, y * 0.64, 5, y], f, 1.45);
+        }
+        c.restore();
+      }
+      for (let f of flakes)
+        if (f.inside === inside)
+          disk(f.x, f.y, f.r, inside ? illumination(f.x, f.y, "#e1faffaf") : "#e0f6ffca");
+    }
+    function render() {
+      c = outside;
+      c.clearRect(0, 0, W, H);
+      atmosphere(false);
+      c = action;
+      c.clearRect(0, 0, 560, 900);
+      c.save();
+      path(frame);
+      c.clip();
+      c.globalAlpha = 0.14;
+      c.drawImage(powder, 0, 0);
+      c.globalAlpha = 1;
+      for (let q of snow)
+        if (q.v > 0.2) disk(q.x, q.y - q.v * 0.33, q.v, illumination(q.x, q.y, "#98c6e7"));
+      for (let q of snow)
+        if (q.v > 0.2) disk(q.x, q.y - q.v * 0.7, q.v * 0.85, illumination(q.x, q.y, "#eefaff"));
+      for (let f of flippers) drawFlipper(f);
+      atmosphere(true);
+      for (let p of particles) {
+        c.globalAlpha = min(1, p.t * 4);
+        disk(p.x, p.y, p.r, illumination(p.x, p.y, p.color));
+      }
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "lighter";
+      for (let b of bumpers)
+        if (b.flash > 0) {
+          glow(b.x, b.y, 176, b.color, b.flash * 0.55);
+          glow(b.x, b.y, 65, "#ffffff", b.flash * 0.88);
+        }
+      c.globalCompositeOperation = "source-over";
+      for (let l of labels) {
+        c.globalAlpha = min(1, l.t * 5);
+        c.textAlign = "center";
+        c.font = "bold 22px Arial";
+        c.lineWidth = 4;
+        c.strokeStyle = "#102448";
+        c.strokeText("+100", l.x, l.y);
+        c.fillStyle = "white";
+        c.fillText("+100", l.x, l.y);
+      }
+      c.globalAlpha = 1;
+      let y = ball.ready ? ball.y + 13 : 767;
+      for (let i = 0; i < 10; i++) {
+        let a = y + 8 + ((850 - y) * i) / 10;
+        line([506, a + 6, 526, a - 2], "#355782", 5);
+        line([506, a + 4, 526, a - 4], "#bddafa", 2);
+      }
+      box(501, y, 30, 9, grad(y, 9, "#ffec89", "#ec6844", "#872749"), 4);
+      if (charging) {
+        box(513, 690, 6, 49, "#415783", 3);
+        if (charge > 0) box(513, 739 - charge * 49, 6, charge * 49, grad(690, 49, pink, gold, cyan), 3);
+      }
+      if (ball.ready) {
+        glow(516, ball.y, 34, gold, 0.4 + 0.18 * sin(time * 4));
+        chevron(516, 639 + 23 * (2 - (Math.floor(time * 5) % 3)), 0, "#fffada", 0.85);
+      }
+      if (!respawn && !over) drawBall(ball.x, ball.y);
+      if (respawn > 0) {
+        box(197, 619, 122, 42, "#0c1a42e0", 14);
+        c.font = "bold 17px Arial";
+        c.fillStyle = "#cef7ff";
+        c.textAlign = "center";
+        c.fillText("BOLA " + (4 - lives), 258, 646);
+      }
+      c.restore();
+    }
+    function layout() {
+      W = innerWidth;
+      H = innerHeight;
+      dpr = min(devicePixelRatio, 2);
+      compact = W < 705 || W / H < 1.01;
+      document.body.classList.toggle("compact", compact);
+      S = min(max(60, H - (compact ? 100 : 26)) / 900, W / (compact ? 565 : 1130));
+      X = (W - 560 * S) / 2;
+      Y = (H - 900 * S) / 2 + (compact ? 2 : 0);
+      let gap = X * 0.5,
+        u = min(X / 333, max(0.72, H / 840), 1.36),
+        size = u * 16;
+      function place(el, x, y, w, h) {
+        Object.assign(el.style, {
+          left: x + "px",
+          top: y + "px",
+          width: w + "px",
+          height: h ? h + "px" : "auto",
+          fontSize: size + "px",
+        });
+      }
+      place($("main"), X, Y, 560 * S, 900 * S);
+      $("main").style.fontSize = max(12, 16 * S) + "px";
+      place($("#brand"), gap - 150 * u, H * 0.43 - 196 * u, 300 * u);
+      place($("aside"), gap - 120 * u, H * 0.43 + 19 * u, 240 * u);
+      place($("nav"), W - gap - 120 * u, H * 0.5 - 136 * u, 240 * u);
+      $("#tools").style.fontSize = max(12, size) + "px";
+      perches = [];
+      snow = snow.filter((q) => q.owner !== "house");
+      c = ctx($("#scene"), W, H, dpr);
+      landscape();
+      outside = ctx($("#outside"), W, H, dpr);
+      c = ctx($("#board"), 560, 900, S * dpr);
+      drawBoard();
+      action = ctx($("#action"), 560, 900, S * dpr);
+      initWeather();
+      render();
+    }
+    function hold(i, state) {
+      if (state && (paused || over)) return;
+      if (i < 2) {
+        let f = flippers[i];
+        if (f.held !== state) tone(state ? 183 : 114, 0.069, 0.056, 58, "triangle");
+        f.held = state;
+      } else if (state) {
+        if (ball.ready && !respawn) charging = true;
+      } else if (charging) launch();
+      document.querySelectorAll("kbd")[i].classList.toggle("on", state);
+    }
+    function release() {
+      charging = false;
+      charge = 0;
+      for (let i = 0; i < 3; i++) hold(i, false);
+    }
+    function sound() {
+      muted = !muted;
+      $("#sound").classList.toggle("mute", muted);
+      tone(720, 0.13);
+    }
+    addEventListener("keydown", (e) => {
+      let i = ["ArrowLeft", "ArrowRight", "Space"].indexOf(e.code);
+      if (i >= 0) {
+        e.preventDefault();
+        if (e.repeat) return;
+        unlock();
+        if (i === 2 && (over || paused)) {
+          over ? reset() : pause();
+          return;
+        }
+        hold(i, true);
+      } else if (!e.repeat) {
+        if (e.code === "KeyP" || e.code === "Escape") pause();
+        if (e.code === "KeyR") reset();
+        if (e.code === "KeyM") sound();
+      }
+    });
+    addEventListener("keyup", (e) => {
+      let i = ["ArrowLeft", "ArrowRight", "Space"].indexOf(e.code);
+      if (i >= 0) hold(i, false);
+    });
+    addEventListener("blur", () => {
+      release();
+      if (!over && !paused && !ball.ready) pause();
+    });
+    addEventListener("pointerdown", unlock);
+    function bind(el, i) {
+      el.onpointerdown = (e) => {
+        el.setPointerCapture(e.pointerId);
+        hold(i, true);
+      };
+      el.onlostpointercapture = () => hold(i, false);
+    }
+    document.querySelectorAll("#touch button").forEach(bind);
+    document.querySelectorAll("kbd").forEach(bind);
+    bind($("#small"), 2);
+    $("#reset").onclick = reset;
+    $("#sound").onclick = sound;
+    $("#pause").onclick = pause;
+    $("#overlay button").onclick = () => (over ? reset() : pause());
+    let slider = $("#speed");
+    slider.oninput = () => {
+      rate = slider.valueAsNumber;
+      $("output").textContent = rate.toFixed(1).replace(".", ",") + "×";
+      slider.style.setProperty("--p", ((rate - 0.1) * 100) / 2.9 + "%");
+      slider.setAttribute("aria-valuetext", $("output").textContent);
+    };
+    slider.oninput();
+    let last = 0,
+      acc = 0,
+      tick = 0,
+      flockTicks = 0,
+      snowTicks = 0;
+    function animate(now) {
+      let dt = last ? min(0.08, (now - last) / 1000) : 0;
+      last = now;
+      if (!paused && !over) {
+        acc += dt * rate;
+        while (acc >= step && !over) {
+          physics(step);
+          acc -= step;
+          tick++;
+          let group = rate < 0.2 ? 1 : rate < 0.4 ? 2 : rate < 0.8 ? 4 : rate < 1.6 ? 8 : 16;
+          flockTicks++;
+          snowTicks++;
+          if (flockTicks >= group) {
+            flock(step * flockTicks);
+            flockTicks = 0;
+          }
+          if (snowTicks >= min(8, group) || tick % 96 === 0) {
+            weather(step * snowTicks);
+            snowTicks = 0;
+          }
+        }
+        render();
+      }
+      requestAnimationFrame(animate);
+    }
+    reset();
+    layout();
+    let resizeTimer;
+    addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(layout, 95);
+    });
+    requestAnimationFrame(animate);
+  </script>
+</html>
